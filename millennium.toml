@@ -6,11 +6,14 @@ author = "LuaTools"
 description = "LuaTools Steam Plugin"
 
 [assets]
-resources = ["public/luatools-icon.png", "public/themes/themes.json", "backend/auth.ps1", "backend/network.ps1"]
+resources = ["public/luatools.js", "public/luatools-icon.png", "public/themes/themes.json", "backend/auth.ps1", "backend/network.ps1"]
 
 [backend]
 entry = "backend/main.lua"
 sources = ["backend/main.lua", "backend/auth.lua", "backend/powershell.lua"]
+
+[frontend]
+entry = "frontend/index.ts"
 
 [webkit]
 entry = "webview/preload.ts"

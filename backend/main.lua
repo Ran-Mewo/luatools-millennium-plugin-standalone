@@ -674,7 +674,43 @@ function SignOutLuaTools()
     return encode({ success = success, error = message })
 end
 
+-- Since 3.9.0 Millennium often never runs a .star plugin's webkit bundle: it drops FFI calls from isolated worlds whose origin
+-- is reported as empty, which stalls its own loader (SteamClientHomebrew/Millennium#1090). Browser hooks run in the page's main
+-- world, which isn't affected, so the same script is also served from there. luatools.js makes sure only one copy runs.
+local STORE_SCRIPT = "luatools-plugin/luatools.js"
+local STORE_PAGES = "https://(store\\.steampowered|steamcommunity)\\.com/.*"
+local store_hook
+
+local function write_store_script()
+    local root = steam_path()
+    if not root then return false, "Could not find the Steam directory" end
+    local script = millennium.assets.read("public/luatools.js")
+    if not script then return false, "LuaTools store script is unavailable" end
+
+    -- Millennium only serves browser hooks from its themes folder. Without a skin.json this isn't listed as a theme.
+    local directory = fs.join(root, "millennium", "themes", "luatools-plugin")
+    if not fs.exists(directory) then fs.create_directories(directory) end
+    local wait_for_bridge = "while (!window.Millennium) await new Promise((resolve) => setTimeout(resolve, 50));\n"
+    if not m_utils.write_file(fs.join(directory, "luatools.js"), wait_for_bridge .. script) then
+        return false, "Could not write the LuaTools store script"
+    end
+    return true
+end
+
+-- Millennium discards plugin browser hooks on every config change, so the frontend calls this periodically.
+function RenewStoreHook()
+    local previous = store_hook
+    local success, result = pcall(millennium.add_browser_js, STORE_SCRIPT, STORE_PAGES)
+    if not success then return error_response(result) end
+    store_hook = result
+    if previous then pcall(millennium.remove_browser_module, previous) end
+    return encode({ success = true })
+end
+
 local function on_load()
+    local written, write_error = write_store_script()
+    if written then RenewStoreHook() else logger:error(write_error) end
+
     local success, message = auth.start("Initialize")
     if not success then logger:error(message) end
     millennium.ready()

@@ -6,6 +6,9 @@
 (function () {
   "use strict";
 
+  // The script can arrive through two different worlds that share this DOM but not `window`; only the first may run.
+  if (document.documentElement.hasAttribute("data-luatools-injected")) return;
+
   // Inject gamepad navigation CSS
   const gamepadCSS = document.createElement("style");
   gamepadCSS.id = "gamepad-navigation-styles";
@@ -523,9 +526,9 @@
 (function () {
   "use strict";
 
-  // Avoid declaring the same top-level bindings twice in one webkit context.
-  if (window.__LuaToolsInjected) return;
-  window.__LuaToolsInjected = true;
+  // Same check as above; the marker is set here because this is the last block to run.
+  if (document.documentElement.hasAttribute("data-luatools-injected")) return;
+  document.documentElement.setAttribute("data-luatools-injected", "");
 
   // ── Embedded translations (all locales; lazy-parsed per active language) ──
   // Each value is the locale's "strings" map as a JSON string; only the active
